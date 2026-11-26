@@ -3,7 +3,7 @@ import { KINDS, kindOf, isTrip } from '../../data/helpData';
 export { ago, useCount } from '../LostFound/utils';
 
 export const placeOf = id => PLACES.find(p => p.id === id);
-export const seatsLeft = (it, joined) => Math.max(0, (it.seats || 0) - (joined.includes(it.id) ? 1 : 0));
+export const seatsLeft = (it) => Math.max(0, (it.seats || 0) - (it.taken || 0));
 export const localInput = (d = new Date()) => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
 
 // "Today, 6:00 PM" / "Tomorrow, 7:30 AM" / "Sat, 9:00 AM"

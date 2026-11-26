@@ -1,8 +1,9 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Search, Plus, Package, BadgeCheck, Undo2, Clock, Bookmark, FileText, SearchX } from 'lucide-react';
 import PageShell from '../../components/PageShell/PageShell';
 import useLostFound from '../../hooks/useLostFound';
-import useSaved from '../../hooks/useSaved';
+import useSavedItems from '../../hooks/useSavedItems';
 import { useTheme } from '../../context/ThemeContext/ThemeContext';
 import { campusImages } from '../../assets/images/campus';
 import { CATEGORIES, PLACES, catOf } from '../../data/lostFoundData';
@@ -29,7 +30,7 @@ function Stat({ n, label, icon: Icon, color }) {
 export default function LostFound() {
   const { theme } = useTheme();
   const lf = useLostFound();
-  const saved = useSaved();
+  const saved = useSavedItems('lostfound');
   const search = useRef(null), tt = useRef(0);
   const [tab, setTab] = useState('all');
   const [cat, setCat] = useState('All');
@@ -40,6 +41,14 @@ export default function LostFound() {
   const [detail, setDetail] = useState(null); // item id
   const [focus, setFocus] = useState(null);   // item id highlighted on the map
   const [toast, setToast] = useState('');
+  const [params] = useSearchParams();
+  const deep = useRef(false);
+  // Notification links look like /lost-and-found?item=ID. Open that item once the list has loaded.
+  useEffect(() => {
+    const id = params.get('item');
+    if (!id || deep.current || !lf.items.some(x => x.id === id)) return;
+    deep.current = true; setDetail(id);
+  }, [params, lf.items]);
 
   const { items } = lf;
   const open = detail ? items.find(x => x.id === detail) : null;
@@ -66,10 +75,10 @@ export default function LostFound() {
   const goSearch = () => { document.getElementById('lf-tools')?.scrollIntoView({ behavior: 'smooth' }); search.current?.focus({ preventScroll: true }); };
   const locate = it => { setFocus(it.id); document.getElementById('lf-map')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
 
-  const submit = data => {
-    const it = lf.add(data); setReport(null); setTab('all'); setCat('All'); setPlace(''); setQ(''); setFocus(it.id);
-    say('Report posted. It is now pinned on the map.');
-  };
+ const submit = async data => {
+  const it = await lf.add(data); setReport(null); setTab('all'); setCat('All'); setPlace(''); setQ(''); setFocus(it.id);
+  say('Report posted. It is now pinned on the map.');
+};
 
   return (
     <PageShell hero>
@@ -135,6 +144,7 @@ export default function LostFound() {
               )}
             </div>
           </div>
+          {lf.error && <p className="au-alert err" role="alert"><span>{lf.error}</span></p>}
 
           <aside className="lf-side">
             <section className="lf-panel lf-mapp" id="lf-map">
@@ -161,8 +171,10 @@ export default function LostFound() {
       </div>
 
       {report && <ReportModal initialType={report} items={items} onClose={() => setReport(null)} onSubmit={submit} onOpen={it => setDetail(it.id)} />}
-      {open && <ItemDetail item={open} onClose={() => setDetail(null)} onReturn={id => { lf.markReturned(id); say('Marked as returned.'); }}
-        onDelete={id => { lf.remove(id); setDetail(null); say('Report deleted.'); }} onSent={() => say('Message sent.')} />}
+      {open && <ItemDetail item={open} onClose={() => setDetail(null)}
+  onReturn={async id => { try { await lf.markReturned(id); say('Marked as returned.'); } catch (err) { say(err.message); } }}
+  onDelete={async id => { try { await lf.remove(id); setDetail(null); say('Report deleted.'); } catch (err) { say(err.message); } }}
+  onSent={() => say('Message sent.')} />}
       {toast && <div className="lf-toast" role="status">{toast}</div>}
     </PageShell>
   );

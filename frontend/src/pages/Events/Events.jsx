@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarDays, CalendarPlus, Bell, History, Bookmark, Search, ArrowUpRight, RefreshCw, WifiOff, SearchX, List } from 'lucide-react';
 import PageShell from '../../components/PageShell/PageShell';
 import useGbuFeed from '../../hooks/useGbuFeed';
-import useSaved from '../../hooks/useSaved';
+import { useNavigate } from 'react-router-dom';
+import useSavedItems from '../../hooks/useSavedItems';
+import { useAuth } from '../../context/AuthContext/AuthContext';
 import { toDate } from '../../services/gbu';
 import { classify } from '../../data/categories';
 import { useTheme } from '../../context/ThemeContext/ThemeContext';
@@ -62,7 +64,9 @@ function Card({ it, upcoming, i, needle, saved, onSave }) {
 
 export default function Events() {
   const { theme } = useTheme();
-  const saved = useSaved();
+  const saved = useSavedItems('event');
+  const { user } = useAuth();
+  const navigate = useNavigate();
   const search = useRef(null);
   const [tab, setTab] = useState('up');
   const [view, setView] = useState('list');
@@ -70,8 +74,8 @@ export default function Events() {
   const [q, setQ] = useState('');
   const [day, setDay] = useState(null);
   const [cal, setCal] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
-  const ev = useGbuFeed('/page/events', snapshotEvents);
-  const no = useGbuFeed('/page/notices', snapshotNotices);
+  const ev = useGbuFeed('event', snapshotEvents);
+  const no = useGbuFeed('notice', snapshotNotices);
 
   useEffect(() => { // press "/" to jump to search
     const k = e => { if (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); search.current?.focus(); } };
@@ -101,7 +105,7 @@ export default function Events() {
   const next = lists.up[0]; const nc = next && classify(next); const nn = next && daysTo(next.date);
   const pick = k => { setTab(k); setCat('All'); setView('list'); };
   let idx = 0;
-  const card = (it, up) => <Card key={keyOf(it)} it={it} upcoming={up} i={idx++} needle={needle} saved={saved.has(keyOf(it))} onSave={() => saved.toggle(keyOf(it))} />;
+  const card = (it, up) => <Card key={keyOf(it)} it={it} upcoming={up} i={idx++} needle={needle} saved={saved.has(keyOf(it))} onSave={() => (user ? saved.toggle(keyOf(it)) : navigate('/login', { state: { from: '/events' } }))} />;
 
   return (
     <PageShell hero>

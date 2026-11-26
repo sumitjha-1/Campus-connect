@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Send, Sparkles, X, GripHorizontal } from 'lucide-react';
-import { JOBS } from '../../data/jobsData';
 import { extractSkills, rank, fits } from './utils';
 
 const CHIPS = ['Internships for React', 'Alumni at Paytm', 'Show my best matches', 'How do I get a referral?'];
 
 // Keyword answers from the loaded data. Replace with a real AI call when the backend is ready.
-function assist(q, alumni, mine) {
+function assist(q, alumni, mine, JOBS) {
   const s = q.toLowerCase();
   const company = JOBS.map(j => j.company).find(c => s.includes(c.toLowerCase()));
   const kind = /intern/.test(s) ? 'internship' : /\bjobs?\b|full.?time|trainee/.test(s) ? 'job' : null;
@@ -25,7 +24,7 @@ function assist(q, alumni, mine) {
 }
 
 // Floating assistant. Drag the header to move it anywhere. Double-click the header to reset.
-export default function JobsAssistant({ alumni, skills, onJob, onAlum }) {
+export default function JobsAssistant({ jobs, alumni, skills, onJob, onAlum }) {
   const [open, setOpen] = useState(false);
   const [msgs, setMsgs] = useState([]);
   const [typing, setTyping] = useState(false);
@@ -50,7 +49,7 @@ export default function JobsAssistant({ alumni, skills, onJob, onAlum }) {
   const ask = q => {
     if (!q.trim() || typing) return;
     setText(''); setMsgs(m => [...m, { me: true, t: q }]); setTyping(true);
-    timer.current = setTimeout(() => { const a = assist(q, alumni, skills); setMsgs(m => [...m, { me: false, ...a }]); setTyping(false); }, 650);
+    timer.current = setTimeout(() => { const a = assist(q, alumni, skills, jobs); setMsgs(m => [...m, { me: false, ...a }]); setTyping(false); }, 650);
   };
   const place = pos ? { left: pos.x, top: pos.y, bottom: 'auto', right: 'auto' } : undefined;
 

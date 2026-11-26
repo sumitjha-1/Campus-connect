@@ -1,14 +1,18 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { X, MapPin, Clock, Gift, CircleCheck, Send, ShieldCheck, Flame, ArrowRight, FileText } from 'lucide-react';
+import { api } from '../../services/api';
 import { kindOf, isTrip } from '../../data/helpData';
-import { placeOf, ago, whenLabel, seatsLeft, autoReply } from './utils';
+import { placeOf, ago, whenLabel, seatsLeft } from './utils';
 
-export default function HelpDetail({ item, thread = [], joined, onClose, onDone, onDelete, onJoin, say, toast }) {
+export default function HelpDetail({ item, joined, onClose, onDone, onDelete, onJoin, toast }) {
   const [text, setText] = useState('');
-  const [typing, setTyping] = useState(false);
-  const box = useRef(null);
+  const [busy, setBusy] = useState(false);
+  const [joining, setJoining] = useState(false);
+  const [fail, setFail] = useState('');
+  const [convId, setConvId] = useState('');
   const k = kindOf(item.kind), done = item.status === 'done', need = item.mode === 'need', trip = isTrip(item.kind);
-  const left = seatsLeft(item, joined), isIn = joined.includes(item.id);
+  const left = seatsLeft(item), isIn = joined.includes(item.id);
 
   useEffect(() => {
     const h = e => e.key === 'Escape' && onClose();
@@ -16,13 +20,35 @@ export default function HelpDetail({ item, thread = [], joined, onClose, onDone,
     const o = document.body.style.overflow; document.body.style.overflow = 'hidden';
     return () => { window.removeEventListener('keydown', h); document.body.style.overflow = o; };
   }, [onClose]);
-  useEffect(() => { box.current?.scrollTo({ top: box.current.scrollHeight, behavior: 'smooth' }); }, [thread.length, typing]);
 
-  const send = t => {
-    const m = t.trim(); if (!m || typing) return;
-    say(item.id, true, m); setText(''); setTyping(true);
-    setTimeout(() => { say(item.id, false, autoReply(m, item)); setTyping(false); }, 900);
+  const send = async e => {
+    e.preventDefault();
+    const m = text.trim();
+    if (!m || busy) return;
+    setBusy(true); setFail('');
+    try {
+      const d = await api('/conversations', { method: 'POST', body: { refType: 'help', refId: item.id, text: m } });
+      setConvId(d.conversation.id); setText('');
+    } catch (err) {
+      setFail(err.fields?.text || err.message);
+    } finally {
+      setBusy(false);
+    }
   };
+
+  const join = async () => {
+    if (joining) return;
+    setJoining(true); setFail('');
+    try {
+      await onJoin(item.id);
+      toast('You joined the trip. The organiser has been emailed.');
+    } catch (err) {
+      setFail(err.message);
+    } finally {
+      setJoining(false);
+    }
+  };
+
   const chips = trip ? ['Is there still a seat?', 'Where do we meet?', 'How much is my share?']
     : item.kind === 'notes' && !need ? ['Can you send a scan?', 'Is it complete?']
     : need ? ['I can help. Where should we meet?', 'I have it. Is this still needed?']
@@ -68,7 +94,7 @@ export default function HelpDetail({ item, thread = [], joined, onClose, onDone,
             <div className="hp-ok"><CircleCheck size={18} />This one is sorted. Thanks to everyone who helped.</div>
           ) : item.mine ? (
             <div className="hp-own">
-              <p>This is your post. {item.contact && <>People can reach you at <b>{item.contact}</b>.</>}</p>
+              <p>This is your post. {item.contact && <>People can reach you at <b>{item.contact}</b>.</>}{trip && <> {item.taken} of {item.seats} seats taken.</>}</p>
               <div className="hp-btns">
                 <button type="button" className="btn btn-primary" onClick={() => onDone(item.id)}>Mark as done</button>
                 <button type="button" className="btn btn-ghost" onClick={() => onDelete(item.id)}>Delete</button>
@@ -77,20 +103,19 @@ export default function HelpDetail({ item, thread = [], joined, onClose, onDone,
           ) : (
             <div className="hp-chat">
               {trip && (isIn ? <div className="hp-ok"><CircleCheck size={18} />You joined this trip. Message {item.who.name.split(' ')[0]} to confirm the meeting point.</div>
-                : <button type="button" className="btn btn-primary hp-join" disabled={!left} onClick={() => { onJoin(item.id); toast('You joined the trip.'); }}>{left ? 'Join this trip' : 'Trip is full'}<ArrowRight size={15} /></button>)}
-              {item.kind === 'notes' && !need && <button type="button" className="btn btn-primary hp-join" onClick={() => toast('Demo: the file arrives once accounts are live.')}>Get these notes<ArrowRight size={15} /></button>}
-              {(thread.length > 0 || typing) && (
-                <div className="hp-th" ref={box} aria-live="polite">
-                  {thread.map((m, i) => <p key={i} className={`hp-msg ${m.me ? 'me' : ''}`}>{m.t}</p>)}
-                  {typing && <p className="hp-msg dots"><i /><i /><i /></p>}
-                </div>
-              )}
-              <div className="hp-qk">{chips.map(q => <button type="button" key={q} onClick={() => send(q)}>{q}</button>)}</div>
-              <form className="hp-cf" onSubmit={e => { e.preventDefault(); send(text); }}>
-                <input value={text} onChange={e => setText(e.target.value)} placeholder={`Message ${item.who.name.split(' ')[0]}…`} aria-label="Message" />
-                <button type="submit" disabled={!text.trim() || typing} aria-label="Send"><Send size={15} /></button>
-              </form>
-              <small className="hp-hint">Demo replies. Meet in a public campus spot, and share trip details with a friend.</small>
+                : <button type="button" className="btn btn-primary hp-join" disabled={!left || joining} onClick={join}>{joining ? 'Joining…' : left ? 'Join this trip' : 'Trip is full'}<ArrowRight size={15} /></button>)}
+              {item.kind === 'notes' && !need && <button type="button" className="btn btn-primary hp-join" onClick={() => toast('Send the owner a message below and they can share the notes.')}>Get these notes<ArrowRight size={15} /></button>}
+              {convId ? (
+                <div className="hp-ok"><CircleCheck size={18} />Message sent. Continue in <Link to={`/inbox?c=${convId}`} onClick={onClose}>your inbox</Link>.</div>
+              ) : (<>
+                <div className="hp-qk">{chips.map(q => <button type="button" key={q} onClick={() => setText(q)}>{q}</button>)}</div>
+                <form className="hp-cf" onSubmit={send}>
+                  <input value={text} maxLength={1000} onChange={e => setText(e.target.value)} placeholder={`Message ${item.who.name.split(' ')[0]}…`} aria-label="Message" />
+                  <button type="submit" disabled={!text.trim() || busy} aria-label="Send"><Send size={15} /></button>
+                </form>
+              </>)}
+              {fail && <span className="hp-err" role="alert">{fail}</span>}
+              <small className="hp-hint">Only you and {item.who.name.split(' ')[0]} can read this chat. Meet in a public campus spot, and share trip details with a friend.</small>
             </div>
           )}
         </div>

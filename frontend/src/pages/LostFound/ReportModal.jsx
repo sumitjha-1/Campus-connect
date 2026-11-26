@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
-import { X, ImagePlus, Sparkles, LocateFixed } from 'lucide-react';
+import { X, ImagePlus, Sparkles, LocateFixed, Lock } from 'lucide-react';
 import LiveMap from './LiveMap';
 import { CATEGORIES } from '../../data/lostFoundData';
 import { localInput, placeOf, possibleMatches, readImage, ago, nearest } from './utils';
 
-const blank = type => ({ type, title: '', cat: 'electronics', place: '', lat: null, lng: null, when: localInput(), desc: '', tags: '', reward: '', contact: '', photo: null });
+const blank = type => ({ type, title: '', cat: 'electronics', place: '', lat: null, lng: null, when: localInput(), desc: '', tags: '', reward: '', contact: '', photo: null, vSpot: '', vMarks: '', vContents: '', vLabels: '' });
 
 // Slide-in form. onSubmit receives the clean item object; the page adds it to the feed.
 export default function ReportModal({ initialType = 'lost', items, onClose, onSubmit, onOpen }) {
   const [f, setF] = useState(() => blank(initialType));
   const [err, setErr] = useState({});
   const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState(false);
+const [fail, setFail] = useState('');
   const set = (k, v) => { setF(s => ({ ...s, [k]: v })); setErr(e => ({ ...e, [k]: '' })); };
   const pin = pt => { setF(s => ({ ...s, lat: pt.lat, lng: pt.lng, place: nearest(pt.lat, pt.lng).id })); setErr(e => ({ ...e, place: '' })); };
   const locate = () => navigator.geolocation?.getCurrentPosition(
@@ -33,21 +35,31 @@ export default function ReportModal({ initialType = 'lost', items, onClose, onSu
     setBusy(false);
   };
 
-  const submit = e => {
-    e.preventDefault();
-    const er = {};
-    if (!f.title.trim()) er.title = 'Give the item a name.';
-    if (!f.place) er.place = 'Tap the map to drop a pin.';
-    if (!f.contact.trim()) er.contact = 'Add a way to reach you.';
-    if (new Date(f.when) > new Date()) er.when = 'The time cannot be in the future.';
-    setErr(er);
-    if (Object.keys(er).length) return;
-    onSubmit({
+  const submit = async e => {
+  e.preventDefault();
+  if (sending) return;
+  const er = {};
+  if (!f.title.trim()) er.title = 'Give the item a name.';
+  if (!f.place) er.place = 'Tap the map to drop a pin.';
+  if (!f.contact.trim()) er.contact = 'Add a way to reach you.';
+  if (f.type === 'found' && !f.desc.trim() && !f.vMarks.trim() && !f.vContents.trim() && !f.vLabels.trim()) er.vMarks = 'Add at least one private detail the real owner would know.';
+  if (new Date(f.when) > new Date()) er.when = 'The time cannot be in the future.';
+  setErr(er);
+  if (Object.keys(er).length) return;
+  setSending(true); setFail('');
+  try {
+    await onSubmit({
       type: f.type, title: f.title.trim(), cat: f.cat, place: f.place, lat: f.lat, lng: f.lng, at: new Date(f.when).toISOString(),
-      desc: f.desc.trim() || 'No description added.', tags: f.tags.split(',').map(t => t.trim()).filter(Boolean).slice(0, 5),
+      desc: f.desc.trim() || (f.type === 'lost' ? 'No description added.' : ''),
+      vSpot: f.vSpot.trim(), vMarks: f.vMarks.trim(), vContents: f.vContents.trim(), vLabels: f.vLabels.trim(),
+      tags: f.tags.split(',').map(t => t.trim()).filter(Boolean).slice(0, 5),
       reward: f.type === 'lost' ? f.reward.trim() : '', contact: f.contact.trim(), photo: f.photo,
     });
-  };
+  } catch (err) {
+    setFail(Object.values(err.fields || {})[0] || err.message);
+    setSending(false);
+  }
+};
 
   const lost = f.type === 'lost';
   return (
@@ -65,7 +77,7 @@ export default function ReportModal({ initialType = 'lost', items, onClose, onSu
             ))}
           </div>
 
-          <label className="lf-fl">Item name
+          <label className="lf-fl">{lost ? 'Item name' : 'Item name (kept private)'}
             <input className="lf-in" value={f.title} maxLength={60} onChange={e => set('title', e.target.value)} placeholder="e.g. Blue water bottle" />
             {err.title && <span className="lf-err">{err.title}</span>}
           </label>
@@ -90,13 +102,31 @@ export default function ReportModal({ initialType = 'lost', items, onClose, onSu
             {err.place && <span className="lf-err">{err.place}</span>}
           </div>
 
-          <label className="lf-fl">Description
+          <label className="lf-fl">{lost ? 'Description' : 'Private description'}
             <textarea className="lf-in" rows={3} maxLength={240} value={f.desc} onChange={e => set('desc', e.target.value)} placeholder="Colour, brand, marks, what is inside…" />
           </label>
 
-          <label className="lf-fl">Tags <small className="lf-hint">Separate with commas</small>
-            <input className="lf-in" value={f.tags} onChange={e => set('tags', e.target.value)} placeholder="Apple, Laptop" />
-          </label>
+          {!lost && (
+            <fieldset className="lf-priv">
+              <legend><Lock size={13} />Private verification details</legend>
+              <p className="lf-hint">Only you can see these. Other students see just the category, date and map pin. They are used to check claims.</p>
+              <label className="lf-fl">Exact spot <small className="lf-hint">Room, floor, table or shelf</small>
+                <input className="lf-in" value={f.vSpot} maxLength={120} onChange={e => set('vSpot', e.target.value)} /></label>
+              <label className="lf-fl">Marks or unique features
+                <input className="lf-in" value={f.vMarks} maxLength={300} onChange={e => set('vMarks', e.target.value)} placeholder="Scratch on the back, torn corner…" /></label>
+              <label className="lf-fl">What is inside
+                <input className="lf-in" value={f.vContents} maxLength={300} onChange={e => set('vContents', e.target.value)} /></label>
+              <label className="lf-fl">Names, labels, stickers or writing
+                <input className="lf-in" value={f.vLabels} maxLength={200} onChange={e => set('vLabels', e.target.value)} /></label>
+              {err.vMarks && <span className="lf-err">{err.vMarks}</span>}
+            </fieldset>
+          )}
+
+          {lost && (
+            <label className="lf-fl">Tags <small className="lf-hint">Separate with commas</small>
+              <input className="lf-in" value={f.tags} onChange={e => set('tags', e.target.value)} placeholder="Apple, Laptop" />
+            </label>
+          )}
 
           {lost && (
             <label className="lf-fl">Reward <small className="lf-hint">Optional, like a shake or a treat</small>
@@ -110,7 +140,7 @@ export default function ReportModal({ initialType = 'lost', items, onClose, onSu
           </label>
 
           <div className="lf-fl">
-            <span>Photo <small className="lf-hint">Optional, helps AI matching</small></span>
+            <span>Photo <small className="lf-hint">{lost ? 'Optional, helps AI matching' : 'Optional. Hidden from everyone. You choose who sees it.'}</small></span>
             {f.photo ? (
               <div className="lf-prev"><img src={f.photo} alt="Preview of the item" /><button type="button" onClick={() => set('photo', null)}>Remove</button></div>
             ) : (
@@ -120,6 +150,7 @@ export default function ReportModal({ initialType = 'lost', items, onClose, onSu
             )}
             {err.photo && <span className="lf-err">{err.photo}</span>}
           </div>
+          {fail && <p className="lf-err" role="alert">{fail}</p>}
 
           {matches.length > 0 && (
             <div className="lf-match">
@@ -131,7 +162,7 @@ export default function ReportModal({ initialType = 'lost', items, onClose, onSu
 
         <footer className="lf-df">
           <button type="button" className="btn btn-ghost" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn btn-primary">Post report</button>
+          <button type="submit" className="btn btn-primary" disabled={sending}>{sending ? 'Posting…' : 'Post report'}</button>
         </footer>
       </form>
     </div>

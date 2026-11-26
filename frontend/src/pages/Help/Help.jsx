@@ -90,15 +90,15 @@ export default function Help() {
   const live = items.filter(x => x.status === 'open');
   const stats = {
     open: live.filter(x => x.mode === 'need').length, rewards: live.filter(x => x.reward).length,
-    trips: live.filter(x => isTrip(x.kind)).length, helped: items.filter(x => x.status === 'done').length + 38,
+    trips: live.filter(x => isTrip(x.kind)).length, helped: items.filter(x => x.status === 'done').length,
   };
   const filtered = !!needle || kind !== 'All';
   const pick = t => { setTab(t); setKind('All'); };
   const clear = () => { setQ(''); setKind('All'); };
   const toBoard = () => document.getElementById('hp-board')?.scrollIntoView({ behavior: 'smooth' });
   const start = (k, mode = 'need') => { setAi(false); setPost({ kind: k, mode }); };
-  const submit = data => {
-    const it = hp.add(data); setPost(null); setTab('all'); clear(); setTimeout(toBoard, 80);
+  const submit = async data => {
+    const it = await hp.add(data); setPost(null); setTab('all'); clear(); setTimeout(toBoard, 80);
     say(it.mode === 'need' ? 'Request posted. Students nearby can see it now.' : 'Offer posted. Thank you for helping out.');
   };
 
@@ -131,6 +131,7 @@ export default function Help() {
       </section>
 
       <div className="wrap hp-page">
+        {hp.error && <p className="au-alert err" role="alert"><span>{hp.error}</span></p>}
         <p className="hp-say" aria-label="Summary"><i />Right now on campus: <span><Num n={stats.open} /> asking for help</span><span><Num n={stats.rewards} /> with a reward</span><span><Num n={stats.trips} /> trips to share</span><span><Num n={stats.helped} /> helped this term</span></p>
 
         <div className="hp-bar" id="hp-board">
@@ -188,8 +189,9 @@ export default function Help() {
       <HelpAssistant items={items} open={ai} onToggle={() => setAi(o => !o)} onOpen={it => { setDetail(it.id); setAi(false); }} onPost={k => start(k)} />
 
       {post && <PostModal initialKind={post.kind} initialMode={post.mode} items={items} onClose={() => setPost(null)} onSubmit={submit} onOpen={it => setDetail(it.id)} />}
-      {open && <HelpDetail item={open} thread={hp.chats[open.id]} joined={joined} say={hp.say} toast={say} onClose={() => setDetail(null)} onJoin={hp.join}
-        onDone={id => { hp.markDone(id); say('Marked as done.'); }} onDelete={id => { hp.remove(id); setDetail(null); say('Post deleted.'); }} />}
+      {open && <HelpDetail item={open} joined={joined} toast={say} onClose={() => setDetail(null)} onJoin={hp.join}
+        onDone={async id => { try { await hp.markDone(id); say('Marked as done.'); } catch (err) { say(err.message); } }}
+        onDelete={async id => { try { await hp.remove(id); setDetail(null); say('Post deleted.'); } catch (err) { say(err.message); } }} />}
       {toast && <div className="hp-toast" role="status">{toast}</div>}
     </PageShell>
   );

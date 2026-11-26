@@ -9,6 +9,8 @@ const blank = (kind, mode) => ({ mode, kind, title: '', desc: '', place: '', des
 export default function PostModal({ initialKind = 'borrow', initialMode = 'need', items, onClose, onSubmit, onOpen }) {
   const [f, setF] = useState(() => blank(initialKind, initialMode));
   const [err, setErr] = useState({});
+  const [sending, setSending] = useState(false);
+  const [fail, setFail] = useState('');
   const set = (k, v) => { setF(s => ({ ...s, [k]: v })); setErr(e => ({ ...e, [k]: '' })); };
   const need = f.mode === 'need', trip = isTrip(f.kind), notes = f.kind === 'notes';
 
@@ -21,8 +23,9 @@ export default function PostModal({ initialKind = 'borrow', initialMode = 'need'
 
   const matches = useMemo(() => (f.title.trim().length > 2 ? similar(f, items) : []), [f.title, f.kind, f.mode, items]);
 
-  const submit = e => {
+  const submit = async e => {
     e.preventDefault();
+    if (sending) return;
     const er = {};
     if (!f.title.trim()) er.title = 'Say what this is about.';
     if (!f.place) er.place = trip ? 'Choose where you leave from.' : 'Choose a meeting spot.';
@@ -30,12 +33,17 @@ export default function PostModal({ initialKind = 'borrow', initialMode = 'need'
     if (!f.contact.trim()) er.contact = 'Add a way to reach you.';
     setErr(er);
     if (Object.keys(er).length) return;
-    onSubmit({
-      mode: f.mode, kind: f.kind, title: f.title.trim(), desc: f.desc.trim() || 'No details added.', place: f.place, at: new Date().toISOString(),
-      dest: trip ? f.dest : '', go: trip ? new Date(f.go).toISOString() : '', seats: trip ? Math.max(1, Number(f.seats) || 1) : 0, cost: trip ? f.cost.trim() : '',
-      reward: need ? f.reward.trim() : '', urgent: need && f.urgent, contact: f.contact.trim(), file: notes ? f.file : '', tags: [],
-      who: { name: 'You', course: 'GBU student' },
-    });
+    setSending(true); setFail('');
+    try {
+      await onSubmit({
+        mode: f.mode, kind: f.kind, title: f.title.trim(), desc: f.desc.trim() || 'No details added.', place: f.place,
+        dest: trip ? f.dest : '', go: trip ? new Date(f.go).toISOString() : '', seats: trip ? Math.max(1, Number(f.seats) || 1) : 0, cost: trip ? f.cost.trim() : '',
+        reward: need ? f.reward.trim() : '', urgent: need && f.urgent, contact: f.contact.trim(), file: notes ? f.file : '',
+      });
+    } catch (e2) {
+      setFail(Object.values(e2.fields || {})[0] || e2.message);
+      setSending(false);
+    }
   };
 
   return (
@@ -127,9 +135,11 @@ export default function PostModal({ initialKind = 'borrow', initialMode = 'need'
           )}
         </div>
 
+        {fail && <p className="hp-err" role="alert" style={{ margin: '0 20px 8px' }}>{fail}</p>}
+
         <footer>
           <button type="button" className="btn btn-ghost" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn btn-primary">{need ? 'Post request' : 'Post offer'}</button>
+          <button type="submit" className="btn btn-primary" disabled={sending}>{sending ? 'Posting…' : need ? 'Post request' : 'Post offer'}</button>
         </footer>
       </form>
     </div>

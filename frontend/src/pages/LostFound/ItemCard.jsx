@@ -22,7 +22,7 @@ export default function ItemCard({ it, i, saved, active, onSave, onOpen, onLocat
       </div>
       <div className="lf-foot">
         <button type="button" className="lf-contact" onClick={onOpen}>
-          {it.mine ? 'View report' : it.type === 'lost' ? 'Contact owner' : 'Contact finder'}
+          {it.mine ? 'View report' : it.type === 'lost' ? 'Contact owner' : 'This is mine'}
         </button>
         {!ret && <button type="button" className="lf-loc" onClick={onLocate} aria-label={`Show ${it.title} on the map`} title="Show on map"><Crosshair size={15} /></button>}
       </div>

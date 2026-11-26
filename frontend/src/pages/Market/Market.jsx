@@ -105,8 +105,8 @@ export default function Market() {
   const go = fn => () => { fn(); setTimeout(toResults, 60); };
   const quick = k => { if (k === '__free') { setTab('all'); setCat('All'); setPriceMax('0'); } else { setTab('all'); setCat(k); setPriceMax(''); } setTimeout(toResults, 60); };
   const clear = () => { setQ(''); setCat('All'); setPriceMax(''); };
-  const submit = data => {
-    const it = mk.add(data); setPost(null); setTab('all'); clear();
+  const submit = async data => {
+    const it = await mk.add(data); setPost(null); setTab('all'); clear();
     say(it.type === 'sell' ? 'Listing posted. Students can see it now.' : 'Request posted. Sellers can see it now.');
   };
   const card = (it, i) => <MarketCard key={it.id} it={it} i={i} saved={saved.has(it.id)} isNew={isNew(it)} deal={isDeal(it)}
@@ -132,6 +132,7 @@ export default function Market() {
       </section>
 
       <div className="wrap mk-page">
+        {mk.error && <p className="au-alert err" role="alert"><span>{mk.error}</span></p>}
         <Pulse
           newest={live.find(x => x.type === 'sell')}
           parts={[
@@ -178,7 +179,7 @@ export default function Market() {
         </div>
 
         <div className="mk-grid" key={tab + cat + priceMax + sort}>
-          {!ready ? Array.from({ length: 8 }, (_, i) => <div className="mk-sk" key={i} />)
+          {!ready || mk.loading ? Array.from({ length: 8 }, (_, i) => <div className="mk-sk" key={i} />)
             : grid.length ? grid.map((it, i) => card(it, i))
             : (
               <div className="mk-empty-s"><SearchX size={34} />
@@ -203,9 +204,9 @@ export default function Market() {
       <MarketAssistant items={items} open={ai} onClose={() => setAi(false)} onOpen={it => { setDetail(it.id); setAi(false); }} />
 
       {post && <SellModal initialType={post} items={items} onClose={() => setPost(null)} onSubmit={submit} onOpen={it => setDetail(it.id)} />}
-      {open && <MarketDetail item={open} thread={mk.chats[open.id]} say={mk.say} onClose={() => setDetail(null)}
-        onSold={id => { mk.markSold(id); say(open.type === 'want' ? 'Marked as bought.' : 'Marked as sold.'); }}
-        onDelete={id => { mk.remove(id); setDetail(null); say('Listing deleted.'); }} />}
+      {open && <MarketDetail item={open} onClose={() => setDetail(null)}
+        onSold={async id => { try { await mk.markSold(id); say(open.type === 'want' ? 'Marked as bought.' : 'Marked as sold.'); } catch (err) { say(err.message); } }}
+        onDelete={async id => { try { await mk.remove(id); setDetail(null); say('Listing deleted.'); } catch (err) { say(err.message); } }} />}
       {toast && <div className="mk-toast" role="status">{toast}</div>}
     </PageShell>
   );

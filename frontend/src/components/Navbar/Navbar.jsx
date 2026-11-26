@@ -1,3 +1,4 @@
+import { useAuth } from '../../context/AuthContext/AuthContext';
 import { useState, useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { GraduationCap, Menu, X, ArrowUp, ArrowUpRight, ChevronDown } from 'lucide-react';
@@ -5,12 +6,24 @@ import ThemeToggle from '../ThemeToggle/ThemeToggle';
 import { navLinks, modules } from '../../data/content';
 import { toolPath } from '../../data/tools';
 
-const Auth = ({ className = '', onGo }) => (
-  <div className={`auth ${className}`}>
-    <Link to="/login" className="a-login" onClick={onGo}>Login</Link>
-    <Link to="/register" className="a-join" onClick={onGo}>Sign up <ArrowUpRight size={15} /></Link>
-  </div>
-);
+const Auth = ({ className = '', onGo }) => {
+  const { user, loading, logout, unread, canMessage } = useAuth();
+  if (loading) return <div className={`auth ${className}`} aria-hidden="true" />;
+  if (user) return (
+    <div className={`auth ${className}`}>
+      {user.role === 'admin' && <Link to="/admin" className="a-login" onClick={onGo}>Admin</Link>}
+      {canMessage && <Link to="/inbox" className="a-login" onClick={onGo}>Inbox{unread > 0 && <b className="a-badge">{unread > 9 ? '9+' : unread}</b>}</Link>}
+      <Link to="/account" className="a-login" onClick={onGo}>{user.name.split(' ')[0]}</Link>
+      <button type="button" className="a-join" onClick={() => { onGo?.(); logout(); }}>Sign out</button>
+    </div>
+  );
+  return (
+    <div className={`auth ${className}`}>
+      <Link to="/login" className="a-login" onClick={onGo}>Login</Link>
+      <Link to="/register" className="a-join" onClick={onGo}>Sign up <ArrowUpRight size={15} /></Link>
+    </div>
+  );
+};
 
 // One navbar for the whole site.
 // Home page: section links (About, Solution…) plus a Services menu.

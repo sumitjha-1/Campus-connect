@@ -1,28 +1,54 @@
-import { useState, useCallback, useMemo } from 'react';
-import { seedItems, withPos } from '../data/lostFoundData';
+import { useState, useCallback, useEffect, useMemo } from 'react';
+import { api } from '../services/api';
+import { withPos } from '../data/lostFoundData';
 
-const K = 'cc-lf-items', R = 'cc-lf-returned';
-const load = k => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch { return []; } };
-const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
-
-// Reports made in this browser (localStorage) + sample reports. Swap for API calls once the backend exists.
-// Returns { items, add, markReturned, remove }.
 export default function useLostFound() {
-  const [mine, setMine] = useState(() => load(K));
-  const [ret, setRet] = useState(() => load(R));
+  const [list, setList] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  const items = useMemo(() => [...mine.map(x => ({ ...x, mine: true })), ...seedItems]
-    .map(x => ({ ...x, status: x.status === 'returned' || ret.includes(x.id) ? 'returned' : 'open' }))
-    .map(withPos)
-    .sort((a, b) => new Date(b.at) - new Date(a.at)), [mine, ret]);
-
-  const add = useCallback(data => {
-    const it = { ...data, id: `u-${Date.now()}`, status: 'open' };
-    setMine(v => { const n = [it, ...v]; save(K, n); return n; });
-    return it;
+  const load = useCallback(async () => {
+    setError('');
+    try {
+      const d = await api('/lost-found?limit=200');
+      setList(d.items);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
   }, []);
-  const markReturned = useCallback(id => setRet(v => { const n = [...new Set([...v, id])]; save(R, n); return n; }), []);
-  const remove = useCallback(id => setMine(v => { const n = v.filter(x => x.id !== id); save(K, n); return n; }), []);
 
-  return { items, add, markReturned, remove };
+  useEffect(() => { load(); }, [load]);
+
+  const items = useMemo(
+    () => list.map(withPos).sort((a, b) => new Date(b.at) - new Date(a.at)),
+    [list]
+  );
+
+  const add = useCallback(async (data) => {
+    const fd = new FormData();
+    ['type', 'title', 'cat', 'place', 'at', 'desc', 'reward', 'contact', 'vSpot', 'vMarks', 'vContents', 'vLabels'].forEach((k) => fd.append(k, data[k] ?? ''));
+    fd.append('tags', JSON.stringify(data.tags || []));
+    if (data.lat != null) { fd.append('lat', data.lat); fd.append('lng', data.lng); }
+    if (data.photo?.startsWith('data:')) {
+      const blob = await (await fetch(data.photo)).blob();
+      fd.append('photo', blob, 'photo.jpg');
+    }
+    const d = await api('/lost-found', { method: 'POST', body: fd });
+    setList((v) => [d.item, ...v]);
+    return d.item;
+  }, []);
+
+  const markReturned = useCallback(async (id) => {
+    const d = await api(`/lost-found/${id}/return`, { method: 'POST' });
+    setList((v) => v.map((x) => (x.id === id ? d.item : x)));
+  }, []);
+
+  const remove = useCallback(async (id) => {
+    await api(`/lost-found/${id}`, { method: 'DELETE' });
+    setList((v) => v.filter((x) => x.id !== id));
+  }, []);
+
+  return { items, add, markReturned, remove, loading, error, reload: load };
 }

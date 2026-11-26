@@ -10,6 +10,8 @@ export default function SellModal({ initialType = 'sell', items, onClose, onSubm
   const [f, setF] = useState(() => blank(initialType));
   const [err, setErr] = useState({});
   const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [fail, setFail] = useState('');
   const set = (k, v) => { setF(s => ({ ...s, [k]: v })); setErr(e => ({ ...e, [k]: '' })); };
   const sell = f.type === 'sell';
 
@@ -30,8 +32,9 @@ export default function SellModal({ initialType = 'sell', items, onClose, onSubm
     setBusy(false);
   };
 
-  const submit = e => {
+  const submit = async e => {
     e.preventDefault();
+    if (sending) return;
     const er = {}, p = Number(f.price);
     if (!f.title.trim()) er.title = 'Give it a name.';
     if (f.price === '' || !Number.isFinite(p) || p < 0) er.price = sell ? 'Enter a price (0 for free).' : 'Enter your budget.';
@@ -39,12 +42,17 @@ export default function SellModal({ initialType = 'sell', items, onClose, onSubm
     if (!f.contact.trim()) er.contact = 'Add a way to reach you.';
     setErr(er);
     if (Object.keys(er).length) return;
-    onSubmit({
-      type: f.type, title: f.title.trim(), cat: f.cat, price: Math.round(p), negotiable: f.negotiable && p > 0, cond: sell ? f.cond : '',
-      place: f.place, at: new Date().toISOString(), desc: f.desc.trim() || 'No description added.',
-      tags: f.tags.split(',').map(t => t.trim()).filter(Boolean).slice(0, 5), contact: f.contact.trim(), photo: f.photo,
-      seller: { name: 'You', course: 'GBU student' },
-    });
+    setSending(true); setFail('');
+    try {
+      await onSubmit({
+        type: f.type, title: f.title.trim(), cat: f.cat, price: Math.round(p), negotiable: f.negotiable && p > 0, cond: sell ? f.cond : '',
+        place: f.place, desc: f.desc.trim() || 'No description added.',
+        tags: f.tags.split(',').map(t => t.trim()).filter(Boolean).slice(0, 5), contact: f.contact.trim(), photo: f.photo,
+      });
+    } catch (err) {
+      setFail(Object.values(err.fields || {})[0] || err.message);
+      setSending(false);
+    }
   };
 
   return (
@@ -135,6 +143,8 @@ export default function SellModal({ initialType = 'sell', items, onClose, onSubm
             </div>
           </details>
 
+          {fail && <span className="mk-e" role="alert">{fail}</span>}
+
           {matches.length > 0 && (
             <div className="lf-match">
               <b><Sparkles size={15} />{sell ? 'Students are looking for this' : 'Already listed for sale'}</b>
@@ -145,7 +155,7 @@ export default function SellModal({ initialType = 'sell', items, onClose, onSubm
 
         <footer className="mk-sd-f">
           <button type="button" className="btn btn-ghost" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn btn-primary">{sell ? 'Post listing' : 'Post request'}</button>
+          <button type="submit" className="btn btn-primary" disabled={sending}>{sending ? 'Posting…' : sell ? 'Post listing' : 'Post request'}</button>
         </footer>
       </form>
     </div>

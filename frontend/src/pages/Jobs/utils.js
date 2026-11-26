@@ -47,7 +47,7 @@ export const colorOf = name => COLORS[[...name].reduce((n, c) => n + c.charCodeA
 // Links: each opens the real site search, so they work today without a backend.
 const enc = encodeURIComponent;
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-export const jobLink = j => j.src === 'LinkedIn'
+export const jobLink = j => j.applyUrl || (j.src === 'LinkedIn'
   ? `https://www.linkedin.com/jobs/search/?keywords=${enc(`${j.title} ${j.company}`)}`
-  : `https://internshala.com/${j.kind === 'job' ? 'jobs' : 'internships'}/keywords-${slug(j.title.replace(/intern(ship)?/i, ''))}`;
+  : `https://internshala.com/${j.kind === 'job' ? 'jobs' : 'internships'}/keywords-${slug(j.title.replace(/intern(ship)?/i, ''))}`);
 export const personLink = a => a.linkedin || `https://www.linkedin.com/search/results/people/?keywords=${enc(`${a.name} Gautam Buddha University`)}`;

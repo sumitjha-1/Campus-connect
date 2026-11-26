@@ -1,15 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { X, MapPin, Clock, CircleCheck, Send, ShieldCheck } from 'lucide-react';
 import { catOf } from '../../data/marketData';
-import { placeOf, ago, money, autoReply } from './utils';
+import { api } from '../../services/api';
+import { placeOf, ago, money } from './utils';
 
-export default function MarketDetail({ item, thread = [], onClose, onSold, onDelete, say }) {
+export default function MarketDetail({ item, onClose, onSold, onDelete }) {
   const [text, setText] = useState('');
-  const [typing, setTyping] = useState(false);
-  const box = useRef(null);
+  const [busy, setBusy] = useState(false);
+  const [fail, setFail] = useState('');
+  const [convId, setConvId] = useState('');
   const c = catOf(item.cat);
   const sold = item.status === 'sold', want = item.type === 'want', free = !want && item.price === 0;
-  const talk = thread.length > 0 || typing;
 
   useEffect(() => {
     const k = e => e.key === 'Escape' && onClose();
@@ -17,13 +19,22 @@ export default function MarketDetail({ item, thread = [], onClose, onSold, onDel
     const o = document.body.style.overflow; document.body.style.overflow = 'hidden';
     return () => { window.removeEventListener('keydown', k); document.body.style.overflow = o; };
   }, [onClose]);
-  useEffect(() => { box.current?.scrollTo({ top: box.current.scrollHeight, behavior: 'smooth' }); }, [thread.length, typing]);
 
-  const send = t => {
-    const m = t.trim(); if (!m || typing) return;
-    say(item.id, true, m); setText(''); setTyping(true);
-    setTimeout(() => { say(item.id, false, autoReply(m, item)); setTyping(false); }, 900);
+  const send = async e => {
+    e.preventDefault();
+    const m = text.trim();
+    if (!m || busy) return;
+    setBusy(true); setFail('');
+    try {
+      const d = await api('/conversations', { method: 'POST', body: { refType: 'market', refId: item.id, text: m } });
+      setConvId(d.conversation.id); setText('');
+    } catch (err) {
+      setFail(err.fields?.text || err.message);
+    } finally {
+      setBusy(false);
+    }
   };
+
   const off = p => Math.round(item.price * p / 10) * 10;
   const chips = want ? ['I have this. Interested?', 'What condition do you need?']
     : ['Is it still available?', ...(item.negotiable && item.price > 0 ? [`Can you do ${money(off(0.9))}?`] : []), 'Where can we meet?'];
@@ -70,20 +81,17 @@ export default function MarketDetail({ item, thread = [], onClose, onSold, onDel
                 <button type="button" className="btn btn-ghost" onClick={() => onDelete(item.id)}>Delete</button>
               </div>
             </div>
+          ) : convId ? (
+            <div className="mk-ok"><CircleCheck size={18} />Message sent. Continue the conversation in <Link to={`/inbox?c=${convId}`} onClick={onClose}>your inbox</Link>.</div>
           ) : (
             <div className="mk-chat">
-              {talk && (
-                <div className="mk-th" ref={box} aria-live="polite">
-                  {thread.map((m, i) => <p key={i} className={`mk-msg ${m.me ? 'me' : ''}`}>{m.t}</p>)}
-                  {typing && <p className="mk-msg dots"><i /><i /><i /></p>}
-                </div>
-              )}
-              <div className="mk-qk">{chips.map(q => <button type="button" key={q} onClick={() => send(q)}>{q}</button>)}</div>
-              <form className="mk-cf" onSubmit={e => { e.preventDefault(); send(text); }}>
-                <input value={text} onChange={e => setText(e.target.value)} placeholder={`Message ${item.seller.name.split(' ')[0]}…`} aria-label="Message" />
-                <button type="submit" disabled={!text.trim() || typing} aria-label="Send"><Send size={15} /></button>
+              <div className="mk-qk">{chips.map(q => <button type="button" key={q} onClick={() => setText(q)}>{q}</button>)}</div>
+              <form className="mk-cf" onSubmit={send}>
+                <input value={text} maxLength={1000} onChange={e => setText(e.target.value)} placeholder={`Message ${item.seller.name.split(' ')[0]}…`} aria-label="Message" />
+                <button type="submit" disabled={!text.trim() || busy} aria-label="Send"><Send size={15} /></button>
               </form>
-              <small className="mk-hintx">Demo replies. Meet in a public campus spot and check the item before paying.</small>
+              {fail && <span className="mk-e" role="alert">{fail}</span>}
+              <small className="mk-hintx">Only you and the {want ? 'buyer' : 'seller'} can read this chat. Meet in a public campus spot and check the item before paying.</small>
             </div>
           )}
         </div>
