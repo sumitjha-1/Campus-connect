@@ -1,4 +1,4 @@
-const BASE = '/api';
+const BASE = 'https://campusconnect-backend-aoam.onrender.com/';
 const NO_REFRESH = ['/auth/login', '/auth/register', '/auth/verify-email', '/auth/resend-otp', '/auth/refresh', '/auth/forgot-password', '/auth/reset-password', '/auth/logout'];
 
 export class ApiError extends Error {
