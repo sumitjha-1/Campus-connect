@@ -1,4 +1,5 @@
-const BASE = 'https://campusconnect-backend-aoam.onrender.com/';
+const ROOT = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+const BASE = `${ROOT}/api`;
 const NO_REFRESH = ['/auth/login', '/auth/register', '/auth/verify-email', '/auth/resend-otp', '/auth/refresh', '/auth/forgot-password', '/auth/reset-password', '/auth/logout'];
 
 export class ApiError extends Error {
