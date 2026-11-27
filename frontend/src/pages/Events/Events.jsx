@@ -10,7 +10,7 @@ import { classify } from '../../data/categories';
 import { useTheme } from '../../context/ThemeContext/ThemeContext';
 import { campusImages } from '../../assets/images/campus';
 import { snapshotEvents, snapshotNotices, SNAPSHOT_DATE } from '../../data/gbuSnapshot';
-import Assistant from './Assistant';
+import Assistant from './assistant';
 import MonthCalendar from './MonthCalendar';
 import { today, fmt, monthLabel, daysTo, inDays, keyOf, addToCalendar } from './utils';
 
