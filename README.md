@@ -2,40 +2,104 @@
 
 > **Connect. Discover. Grow Together.**
 
-CampusConnect is a campus-focused platform for Gautam Buddha University students, bringing student services, opportunities, campus updates, and community interactions into one verified platform.
+CampusConnect is a campus-focused platform designed for **students, alumni, and administrators** of Gautam Buddha University. It brings campus services, opportunities, student interactions, and updates into one centralized platform.
 
 ## Live Demo
 
-**[Visit CampusConnect](https://campusconnect-frontend-xllg.onrender.com/)**
+🌐 **[CampusConnect](https://campusconnect-frontend-xllg.onrender.com/)**
+
+💻 **[GitHub Repository](https://github.com/sumitjha-1/Campus-connect)**
+
+## Demo Account
+
+You can explore CampusConnect using the demo account:
+
+- **Email:** `emailfinder2.01@gmail.com`
+- **Password:** `testuser@1`
+
+> This account is provided for demonstration purposes. Please avoid entering personal or sensitive information.
 
 ---
 
 ## Features
 
-- **Student Authentication & Verification:** Registration, email OTP, student verification, role-based access, and account management.
-- **Lost & Found:** Report lost/found items, add images and locations, submit claims, and use AI-assisted claim evaluation.
-- **Campus Marketplace:** Browse and post student-to-student listings with images, categories, pricing, and messaging.
-- **Jobs & Alumni:** Explore internships/jobs, alumni directory, posts, resume support, and AI-assisted recommendations.
-- **Campus Assistance:** Request or offer help, notes, borrowing, travel coordination, and other student support.
-- **Events & Notices:** Browse campus events and notices, save events, and receive reminders.
-- **Messaging & Notifications:** Conversations, unread indicators, in-app notifications, and email notifications.
-- **AI Integration:** Gemini-powered claim scoring, assistants, matching, discovery, and recommendations in selected features.
-- **Admin Tools:** Student verification, management workflows, and audit logging.
-- **Responsive UI:** Light/dark themes, interactive maps, and mobile-friendly layouts.
+### Students
+- Student registration, email OTP, and verification
+- Lost & Found reports and claims
+- Student-to-student marketplace
+- Jobs and internship opportunities
+- Campus assistance and help requests
+- Travel coordination, notes, and borrowing
+- Campus events and notices
+- Messaging, notifications, and saved posts
+- AI-powered assistance and recommendations
+
+### Alumni
+- Alumni directory and community participation
+- Share career opportunities and job posts
+- Alumni contributions and posts
+- Connect with current students
+- Support students through career guidance and opportunities
+
+### Administrators
+- Student verification and approval
+- Administrative management tools
+- Manage platform workflows
+- Job-related administration
+- Audit logs for selected activities
+
+### AI Features
+- Gemini-powered Lost & Found claim evaluation
+- AI-assisted matching and recommendations
+- AI assistance in selected platform features
+- Structured validation of AI responses
+
+---
+
+## Application Pages
+
+### Public Pages
+- **Home (`/`)** – Landing page, project overview, features, solutions, testimonials, and contact section.
+- **Events (`/events`)** – Browse campus events and notices.
+- **Login (`/login`)** – User authentication.
+- **Register (`/register`)** – Create a new account.
+- **Forgot Password (`/forgot-password`)** – Password recovery.
+
+### Student & Verified User Pages
+- **Lost & Found (`/lost-and-found`)** – Report lost/found items, submit claims, search listings, and view campus locations.
+- **Marketplace (`/marketplace`)** – Buy, sell, and browse student listings.
+- **Jobs & Alumni (`/jobs-alumni`)** – Explore jobs, internships, alumni posts, and career opportunities.
+- **Campus Assistance (`/campus-assistance`)** – Request or offer help, notes, borrowing, travel, and study assistance.
+- **Inbox (`/inbox`)** – Chat and communicate with other users.
+- **Account (`/account`)** – Manage profile, student verification, and account details.
+- **Change Password (`/change-password`)** – Update account password.
+
+### Admin Pages
+- **Admin Dashboard (`/admin`)** – Student verification and administrative management.
+- **Jobs Administration (`/admin/jobs`)** – Manage job-related administrative operations.
+
+### Additional Page
+- **Lost & Found AI Calibration (`/lf-calibrate`)** – Internal calibration interface for Lost & Found matching.
+
+---
 
 ## Tech Stack
 
-| Area | Technologies |
+| Category | Technologies |
 |---|---|
-| Frontend | React, Vite, React Router, JavaScript, Context API, CSS |
-| UI & Maps | Lucide React, Leaflet |
+| Frontend | React, Vite, React Router, JavaScript |
+| UI | CSS, Lucide React |
+| Maps | Leaflet |
 | Backend | Node.js, Express |
 | Database | MongoDB, Mongoose |
 | AI | Google Gemini API |
 | Image Storage | ImageKit |
-| Email | Nodemailer / SMTP |
-| Validation & Utilities | Zod, Cheerio, node-cron |
-| Security | JWT, CSRF protection, Helmet, CORS, rate limiting |
+| Email | Nodemailer, SMTP |
+| Validation | Zod |
+| Utilities | Cheerio, node-cron |
+| Security | JWT, CSRF, Helmet, CORS, Rate Limiting |
+
+---
 
 ## Architecture
 
@@ -46,23 +110,29 @@ React + Vite Frontend
         ▼
 Express REST API
         │
-        ├── Authentication & Validation
-        ├── Controllers & Services
+        ├── Authentication
+        ├── Validation & Security
+        ├── Controllers
+        ├── Services
         └── Scheduled Tasks
         │
         ▼
 MongoDB + Mongoose
 
 External Services:
-Gemini AI · ImageKit · SMTP · Official GBU Website
+Gemini AI · ImageKit · SMTP · GBU Website
 ```
+
+---
 
 ## Project Structure
 
 ```text
 CampusConnect/
-├── frontend/    # React application
-└── backend/     # Express API and services
+├── frontend/
+│   └── React application
+│
+└── backend/
     └── src/
         ├── config/
         ├── controllers/
@@ -76,24 +146,26 @@ CampusConnect/
         └── server.js
 ```
 
+---
+
 ## Getting Started
 
 ### Prerequisites
 
 - Node.js and npm
-- MongoDB (local or Atlas)
+- MongoDB
 - Gemini API key
 - ImageKit account
-- SMTP credentials for email
+- SMTP credentials
 
-### 1. Clone the repository
+### 1. Clone the Repository
 
 ```bash
-git clone <YOUR_REPOSITORY_URL>
-cd CampusConnect
+git clone https://github.com/sumitjha-1/Campus-connect.git
+cd Campus-connect
 ```
 
-### 2. Install dependencies
+### 2. Install Dependencies
 
 ```bash
 cd frontend
@@ -103,9 +175,9 @@ cd ../backend
 npm install
 ```
 
-### 3. Configure environment variables
+### 3. Configure Environment Variables
 
-Create a `.env` file inside `backend/`:
+Create a `.env` file inside the `backend` directory:
 
 ```env
 NODE_ENV=development
@@ -131,16 +203,16 @@ MAIL_FROM=your_verified_sender
 EVENT_SYNC=on
 ```
 
-> Do not commit your `.env` file or any credentials.
+> Never commit your `.env` file or credentials.
 
-### 4. Run the backend
+### 4. Start the Backend
 
 ```bash
 cd backend
 npm run dev
 ```
 
-### 5. Run the frontend
+### 5. Start the Frontend
 
 Open another terminal:
 
@@ -149,31 +221,34 @@ cd frontend
 npm run dev
 ```
 
-Open the URL provided by Vite, usually `http://localhost:5173`.
+Open the local URL provided by Vite.
+
+---
 
 ## API Modules
 
 | API | Purpose |
 |---|---|
-| `/api/auth` | Registration, login, OTP, password reset, sessions |
+| `/api/auth` | Authentication and sessions |
 | `/api/verification` | Student verification |
 | `/api/admin` | Admin operations |
-| `/api/lost-found` | Lost & Found reports and claims |
+| `/api/lost-found` | Lost & Found |
 | `/api/market` | Marketplace |
 | `/api/help` | Campus assistance |
 | `/api/events` | Events and notices |
 | `/api/jobs` | Jobs and internships |
-| `/api/alumni` | Alumni directory and posts |
+| `/api/alumni` | Alumni directory |
+| `/api/alumni-posts` | Alumni posts |
 | `/api/conversations` | Messaging |
 | `/api/notifications` | Notifications |
 | `/api/saved` | Saved items |
 
+---
+
 ## Security
 
-CampusConnect includes security controls such as:
-
-- Password hashing and JWT-based authentication
-- Refresh-token handling
+- Password hashing
+- JWT authentication and refresh-token handling
 - Secure cookies
 - CSRF protection
 - Restricted CORS
@@ -182,17 +257,18 @@ CampusConnect includes security controls such as:
 - Request validation and sanitization
 - Role-based authorization
 - Audit logging
-- Private verification details for Lost & Found claims
+
+---
 
 ## Scheduled Tasks
 
-When event synchronization is enabled:
-
-- Event and notice sync runs at startup and every six hours.
-- Saved-event reminders are scheduled daily at **8:00 AM IST**.
-- New event/notice updates may trigger notifications.
+- Event and notice synchronization at startup and every six hours
+- Saved-event reminders at 8:00 AM IST
+- Notifications for relevant event updates
 
 Set `EVENT_SYNC=off` to disable synchronization tasks.
+
+---
 
 ## Author
 
